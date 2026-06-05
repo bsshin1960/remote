@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>원격 지원 승인 | Antigravity Remote</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      Antigravity <span>Remote Support</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="card setup-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 500px;">
+      
+      <!-- 상태 표시 영역 -->
+      <div id="status-badge-area" class="status-badge">
+        <span id="client-status-dot" class="status-dot"></span>
+        <span id="client-status-text">원격 도우미 연결 대기 중...</span>
+      </div>
+
+      <!-- 원격 지원 시작 버튼 (큰 파란색 펄스 버튼) -->
+      <div id="action-button-area" style="margin-top: 2.5rem; display: flex; flex-direction: column; align-items: center; gap: 1rem;">
+        <button id="btn-share-screen" class="pulse-button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          화면 공유 승인
+        </button>
+        <p id="share-action-tip" style="font-size: 0.9rem; color: var(--text-muted); text-align: center; max-width: 320px; line-height: 1.4; margin-top: 0.5rem;">
+          도우미가 연결되면 버튼이 활성화됩니다.
+        </p>
+      </div>
+
+      <!-- 연결 수락 이후 설명 영역 -->
+      <div id="active-share-info" style="display: none; text-align: center; margin-top: 2rem; width: 100%;">
+        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 16px; padding: 1.5rem; display: inline-block; width: 100%;">
+          <span class="status-dot active"></span>
+          <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-success); display: inline-block; margin-left: 0.5rem; vertical-align: middle;">
+            원격 화면 공유 중입니다
+          </h2>
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.75rem; line-height: 1.5;">
+            도우미가 화면을 클릭하면, 화면 위에 빨간색 가이드 포인터가 표시됩니다.<br>
+            <strong>원격 제어 안내를 위해 이 웹 페이지 브라우저 탭을 닫지 마세요.</strong>
+          </p>
+          
+          <button id="btn-stop-share" class="btn btn-secondary" style="margin-top: 1.2rem; color: #ef4444; border-color: rgba(239, 68, 68, 0.2); width: 100%;">
+            공유 중지 및 연결 해제
+          </button>
+        </div>
+
+        <!-- 실시간 안내용 채팅창 (작게 표시) -->
+        <div class="sidebar-panel" style="margin-top: 2rem; background: rgba(15, 23, 42, 0.4); text-align: left;">
+          <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">💬 도우미 메시지</h4>
+          <div id="client-chat-box" class="chat-box" style="height: 120px;">
+            <div class="chat-msg system">도우미와 연결되었습니다.</div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="client-chat-input" class="chat-input" placeholder="답장 입력...">
+            <button id="btn-client-send-chat" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem; border-radius: 8px;">전송</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 원격 지원 이용 안내 -->
+      <div class="instructions" id="client-instructions-card">
+        <h3>💡 원격 지원 이용 방법</h3>
+        <ol>
+          <li>도우미가 링크에 접속할 때까지 잠시 기다려 주세요.</li>
+          <li>도우미가 연결되면 위의 <strong>'화면 공유 승인'</strong> 버튼이 활성화됩니다.</li>
+          <li>버튼을 클릭한 뒤, 브라우저 팝업창에서 <strong>'전체 화면 공유'</strong> 또는 공유할 창을 선택해 주세요.</li>
+          <li>화면 공유가 시작되면 도우미가 회원님의 화면을 보면서 안내 포인터로 도움을 드릴 수 있습니다.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- 포인터 가이드 렌더링용 투명 레이어 (화면 전체 오버레이) -->
+  <div id="client-pointer-overlay"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

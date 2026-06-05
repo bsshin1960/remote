@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>원격 지원 제어판 | Antigravity Remote</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      Antigravity <span>Remote Support</span>
+    </div>
+    <div id="connection-status-nav" class="status-badge" style="margin-top: 0; display: none;">
+      <span class="status-dot active"></span>
+      <span id="status-text-nav">대기 중</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 1단계: 세션 생성 카드 -->
+    <div id="setup-card" class="card setup-container">
+      <div class="welcome-section">
+        <h1 class="welcome-title">원격 지원 시작하기</h1>
+        <p class="welcome-subtitle">상대방의 화면을 공유받고 포인터로 원격 제어/안내를 할 수 있습니다.</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 1.5rem; align-items: center; margin-top: 2rem;">
+        <button id="btn-create-session" class="btn btn-primary" style="width: 100%; padding: 1.2rem;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.5rem;"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+          원격 지원 링크 생성
+        </button>
+
+        <div id="session-info-area" style="display: none; width: 100%;">
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 500;">상대방에게 아래 링크를 전송하세요 (카카오톡, 문자 등)</p>
+          
+          <div class="link-box">
+            <span id="client-link" class="link-text">생성 중...</span>
+            <button id="btn-copy-link" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+              복사
+            </button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.2rem;">
+            <button id="btn-kakao-share" class="btn btn-kakao">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 0.5rem;">
+                <path d="M12 3c-4.97 0-9 3.185-9 7.115 0 2.558 1.707 4.8 4.27 6.054-.188.702-.68 2.531-.777 2.893-.122.454.156.447.327.333.134-.09 2.146-1.458 3.003-2.041.383.053.774.08 1.177.08 4.97 0 9-3.186 9-7.116C21 6.185 16.97 3 12 3z"/>
+              </svg>
+              카카오톡 공유
+            </button>
+            <button id="btn-native-share" class="btn btn-primary" style="background: var(--color-primary);">
+              기기 공유
+            </button>
+          </div>
+          
+          <div style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem; text-align: center;">
+            <p style="font-size: 0.95rem; color: var(--text-muted);">
+              <span class="status-dot" style="background-color: var(--color-accent); animation: pulseGlow 1.5s infinite; margin-right: 0.5rem;"></span>
+              상대방이 링크를 열고 화면 공유를 승인하기를 기다리는 중...
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2단계: 원격 화면 및 컨트롤 보드 (세션 연결 후 노출) -->
+    <div id="remote-control-board" class="remote-layout" style="display: none;">
+      <!-- 왼쪽: 원격 화면 표시 영역 -->
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="screen-container">
+          <div class="info-overlay">
+            <span class="status-dot active"></span>
+            <span id="remote-status-text">원격 연결됨 | 상대방 화면 수신 대기</span>
+          </div>
+          
+          <!-- WebRTC 비디오 스트림 -->
+          <video id="remote-video" class="screen-video" autoplay playsinline></video>
+          
+          <!-- 로컬 가이드 포인터 표시 (클릭시 피드백) -->
+          <div id="helper-cursor-point" style="display: none;"></div>
+        </div>
+        
+        <div class="card" style="padding: 1.2rem 1.8rem; display: flex; justify-content: space-between; align-items: center; border-radius: 16px;">
+          <div>
+            <h3 style="font-size: 1rem; margin-bottom: 0.2rem;">💡 안내 팁</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">화면의 특정 위치를 마우스로 클릭하면, 상대방 화면에 동그란 가이드가 즉시 표시됩니다.</p>
+          </div>
+          <button id="btn-terminate" class="btn btn-secondary" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.2);">
+            연결 종료
+          </button>
+        </div>
+      </div>
+
+      <!-- 오른쪽: 도우미 사이드바 (채팅 & 상태 제어) -->
+      <div class="helper-sidebar">
+        <div class="sidebar-panel" style="flex-grow: 1;">
+          <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            실시간 채팅 메세지
+          </h3>
+          
+          <div id="chat-box" class="chat-box">
+            <div class="chat-msg system">대화방이 생성되었습니다.</div>
+          </div>
+          
+          <div class="chat-input-row">
+            <input type="text" id="chat-input" class="chat-input" placeholder="메시지를 입력하세요...">
+            <button id="btn-send-chat" class="btn btn-primary" style="padding: 0.6rem 1.2rem; border-radius: 10px;">전송</button>
+          </div>
+        </div>
+
+        <div class="sidebar-panel">
+          <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem;">연결 세션 정보</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+            방 ID: <span id="session-id-val" style="color: var(--color-primary); font-family: monospace;">-</span>
+          </p>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">
+            연결 방식: WebRTC (P2P 고해상도)
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
