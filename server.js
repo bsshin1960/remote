@@ -32,6 +32,16 @@ io.on('connection', (socket) => {
     socket.to(roomId).emit('user-joined', { socketId: socket.id, role });
   });
 
+  // 헬퍼가 이미 방에 대기중임을 알리는 핸드셰이크 릴레이
+  socket.on('helper-presence', ({ roomId }) => {
+    socket.to(roomId).emit('helper-presence');
+  });
+
+  // 클라이언트가 이미 방에 대기중임을 알리는 핸드셰이크 릴레이
+  socket.on('client-presence', ({ roomId }) => {
+    socket.to(roomId).emit('client-presence');
+  });
+
   // WebRTC 시그널링 relay
   socket.on('webrtc-offer', ({ roomId, offer }) => {
     socket.to(roomId).emit('webrtc-offer', offer);
@@ -65,7 +75,7 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`서버가 포트 ${PORT}에서 작동 중입니다. http://localhost:${PORT}`);
 });

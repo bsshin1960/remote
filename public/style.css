@@ -134,6 +134,7 @@ header {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  white-space: nowrap;
 }
 
 .btn-primary {
@@ -452,4 +453,162 @@ header {
   height: 100vh;
   pointer-events: none;
   z-index: 99999;
+}
+
+/* 커스텀 초소형 모달 팝업 스타일 */
+.custom-alert-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(11, 15, 25, 0.65);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100000;
+}
+
+.custom-alert-box {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 19px;
+  max-width: 230px;
+  width: auto;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.custom-alert-box p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #000000;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 📱 모바일 디바이스 반응형 최적화 스타일 */
+@media (max-width: 768px) {
+  header {
+    padding: 1rem;
+    flex-direction: column;
+    gap: 0.6rem;
+    text-align: center;
+  }
+
+  .logo {
+    font-size: 1.25rem;
+  }
+
+  .logo span {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.4rem;
+  }
+
+  .container {
+    padding: 1rem 0.75rem;
+  }
+
+  /* 카드 박스 패딩 및 크기 축소 */
+  .card {
+    padding: 1.6rem 1.2rem;
+    border-radius: 18px;
+  }
+  
+  .card.setup-container {
+    min-height: auto !important;
+    padding: 2rem 1.2rem;
+  }
+
+  .welcome-title {
+    font-size: 1.8rem;
+  }
+
+  /* 생성된 링크 박스 세로 정렬 및 줄바꿈 방지 */
+  .link-box {
+    padding: 0.8rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.8rem;
+  }
+
+  .link-text {
+    font-size: 0.85rem;
+    text-align: center;
+    white-space: normal; /* 모바일에서 길 경우 자동 줄바꿈 허용 */
+    word-break: break-all;
+  }
+
+  .btn {
+    padding: 0.75rem 1.2rem;
+    font-size: 0.95rem;
+    border-radius: 10px;
+    width: 100%; /* 버튼이 세로로 꽉 차게 변경 */
+  }
+
+  /* 카톡 및 기기공유 버튼 세로 배치 */
+  #session-info-area div[style*="display: grid"] {
+    grid-template-columns: 1fr !important;
+    gap: 0.8rem !important;
+  }
+
+  /* 원격지원 승인 펄스 버튼 최적화 */
+  .pulse-button {
+    width: 140px;
+    height: 140px;
+    font-size: 1.05rem;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+  }
+
+  .pulse-button svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .instructions {
+    margin-top: 1.5rem;
+    font-size: 0.88rem;
+  }
+
+  .instructions ol {
+    gap: 0.4rem;
+  }
+
+  /* 원격 화면 제어 레이아웃 최적화 */
+  .remote-layout {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+
+  .screen-container {
+    border-radius: 14px;
+  }
+
+  .helper-sidebar {
+    gap: 1rem;
+  }
+
+  .sidebar-panel {
+    padding: 1.2rem 1rem;
+    border-radius: 14px;
+  }
+
+  .chat-box {
+    height: 160px;
+  }
 }

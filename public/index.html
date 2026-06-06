@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>원격 지원 제어판 | Antigravity Remote</title>
+  <title>원격 지원 제어판 | OneClick</title>
   <link rel="stylesheet" href="style.css">
   <!-- Socket.io -->
   <script src="/socket.io/socket.io.js"></script>
@@ -11,7 +11,7 @@
 <body>
   <header>
     <div class="logo">
-      Antigravity <span>Remote Support</span>
+      OneClick <span>원격지원 시스템</span>
     </div>
     <div id="connection-status-nav" class="status-badge" style="margin-top: 0; display: none;">
       <span class="status-dot active"></span>
@@ -23,8 +23,7 @@
     <!-- 1단계: 세션 생성 카드 -->
     <div id="setup-card" class="card setup-container">
       <div class="welcome-section">
-        <h1 class="welcome-title">원격 지원 시작하기</h1>
-        <p class="welcome-subtitle">상대방의 화면을 공유받고 포인터로 원격 제어/안내를 할 수 있습니다.</p>
+        <h1 class="welcome-title">원격지원 시스템</h1>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 1.5rem; align-items: center; margin-top: 2rem;">
@@ -34,7 +33,7 @@
         </button>
 
         <div id="session-info-area" style="display: none; width: 100%;">
-          <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 500;">상대방에게 아래 링크를 전송하세요 (카카오톡, 문자 등)</p>
+
           
           <div class="link-box">
             <span id="client-link" class="link-text">생성 중...</span>

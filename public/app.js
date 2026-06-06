@@ -7,6 +7,70 @@ let role = null; // 'helper' 또는 'client'
 let peerConnection = null;
 let localStream = null;
 let pointerTimeout = null;
+let alertHideTimeout = null;
+
+// HTTP 및 HTTPS 환경 모두 대응 가능한 클립보드 복사 함수
+function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  } else {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.top = '0';
+    textArea.style.left = '0';
+    textArea.style.opacity = '0';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    
+    let success = false;
+    try {
+      success = document.execCommand('copy');
+    } catch (err) {
+      console.error('클립보드 복사 에러:', err);
+    }
+    document.body.removeChild(textArea);
+    
+    if (success) {
+      return Promise.resolve();
+    } else {
+      return Promise.reject(new Error('복사 실패'));
+    }
+  }
+}
+
+// 커스텀 프리미엄 미니 알림창 노출 함수 (확인 버튼 없이 5초 후 자동 소멸)
+function showCustomAlert(message) {
+  let overlay = document.getElementById('custom-alert');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'custom-alert';
+    overlay.className = 'custom-alert-overlay';
+    overlay.innerHTML = `
+      <div class="custom-alert-box">
+        <p id="custom-alert-msg"></p>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+  }
+  document.getElementById('custom-alert-msg').innerHTML = message;
+  overlay.style.display = 'flex';
+
+  // 5초 후 자동 종료
+  clearTimeout(alertHideTimeout);
+  alertHideTimeout = setTimeout(() => {
+    overlay.style.display = 'none';
+  }, 5000);
+}
+
+// 알림창 즉시 숨김 함수
+function hideCustomAlert() {
+  const overlay = document.getElementById('custom-alert');
+  if (overlay) {
+    overlay.style.display = 'none';
+  }
+}
 
 // STUN 서버 설정 (구글 무료 서버 이용)
 const peerConfiguration = {
@@ -76,20 +140,63 @@ function initHelper() {
 
   // 링크 복사 버튼 클릭
   btnCopyLink.addEventListener('click', () => {
-    navigator.clipboard.writeText(clientUrl).then(() => {
+    copyToClipboard(clientUrl).then(() => {
       btnCopyLink.textContent = '복사 완료!';
       btnCopyLink.style.background = 'var(--text-success)';
       setTimeout(() => {
         btnCopyLink.textContent = '복사';
         btnCopyLink.style.background = 'rgba(255, 255, 255, 0.05)';
       }, 2000);
+    }).catch(err => {
+      console.error('복사 실패:', err);
     });
   });
 
-  // 카카오톡 공유 버튼 클릭 (클립보드 복사 후 안내 메시지)
+  // 카카오톡 공유 버튼 클릭 (클립보드 복사 후 카카오톡 앱 실행)
   btnKakaoShare.addEventListener('click', () => {
-    navigator.clipboard.writeText(clientUrl).then(() => {
-      alert('접속 링크가 복사되었습니다.\n카카오톡을 열고 [붙여넣기(Ctrl+V)]하여 상대방에게 전송해 주세요!');
+    copyToClipboard(clientUrl).then(() => {
+      // 1. 위에 있는 복사 버튼도 동일하게 "복사 완료!"로 일시 변경
+      btnCopyLink.textContent = '복사 완료!';
+      btnCopyLink.style.background = 'var(--text-success)';
+      setTimeout(() => {
+        btnCopyLink.textContent = '복사';
+        btnCopyLink.style.background = 'rgba(255, 255, 255, 0.05)';
+      }, 2000);
+
+      // 2. 카카오톡 앱 설치 여부 감지 (블러 및 포커스 체크 기법)
+      let hasBlur = false;
+      
+      const checkBlur = () => {
+        hasBlur = true;
+        hideCustomAlert(); // 앱이 실행되는 순간 팝업이 떠있다면 즉시 숨김
+      };
+      
+      const checkVisibility = () => {
+        if (document.hidden) {
+          hasBlur = true;
+          hideCustomAlert(); // 포커스가 숨겨지면 즉시 팝업 숨김
+        }
+      };
+
+      window.addEventListener('blur', checkBlur);
+      window.addEventListener('visibilitychange', checkVisibility);
+
+      // 카카오톡 앱 실행 시도
+      window.location.href = 'kakaotalk://';
+
+      // 4.5초 대기하여 사용자가 브라우저의 '열기' 확인 창을 누를 수 있는 시간 제공
+      setTimeout(() => {
+        window.removeEventListener('blur', checkBlur);
+        window.removeEventListener('visibilitychange', checkVisibility);
+        
+        // 카카오톡 앱이 정상 실행(블러 발생)되었거나, 실행창이 활성화(포커스 아웃) 상태라면 절대 팝업을 띄우지 않습니다.
+        if (!hasBlur && document.hasFocus()) {
+          showCustomAlert('앱을 구동할 수 없으니<br>다른 메신저로 전송하세요.');
+        }
+      }, 4500);
+
+    }).catch(err => {
+      showCustomAlert('복사에 실패했습니다. 주소를 수동으로 복사해 주세요.');
     });
   });
 
@@ -97,13 +204,15 @@ function initHelper() {
   btnNativeShare.addEventListener('click', () => {
     if (navigator.share) {
       navigator.share({
-        title: 'Antigravity 원격 지원 요청',
+        title: 'OneClick 원격 지원 요청',
         text: '원격 지원 화면 공유 승인 링크입니다. 클릭 후 화면 공유를 승인해주세요.',
         url: clientUrl
       }).catch(err => console.log('공유 실패:', err));
     } else {
-      navigator.clipboard.writeText(clientUrl).then(() => {
-        alert('링크가 복사되었습니다. 상대방에게 전달해 주세요.');
+      copyToClipboard(clientUrl).then(() => {
+        showCustomAlert('링크가 복사되었습니다. 상대방에게 전달해 주세요.');
+      }).catch(err => {
+        showCustomAlert('복사에 실패했습니다. 주소를 수동으로 복사해 주세요.');
       });
     }
   });
@@ -128,7 +237,24 @@ function initHelper() {
       
       // WebRTC 커넥션 초기화
       setupWebRTCConnection();
+
+      // 내가 접속했음을 클라이언트에 알림
+      socket.emit('helper-presence', { roomId });
     }
+  });
+
+  // 클라이언트가 이미 접속해 대기중임을 알림 수신
+  socket.on('client-presence', () => {
+    appendSystemMessage('상대방이 원격 요청을 열어두고 대기 중입니다. 화면 승인 대기 중...');
+    
+    // UI를 제어판으로 전환
+    setupCard.style.display = 'none';
+    remoteControlBoard.style.display = 'grid';
+    document.getElementById('connection-status-nav').style.display = 'inline-flex';
+    document.getElementById('status-text-nav').textContent = '승인 대기 중';
+    
+    // WebRTC 커넥션 초기화
+    setupWebRTCConnection();
   });
 
   // WebRTC 시그널링 수신
@@ -312,21 +438,93 @@ function initClient() {
   const btnSendChat = document.getElementById('btn-client-send-chat');
   const chatBox = document.getElementById('client-chat-box');
 
+  // 보안 연결(HTTPS) 환경 여부 체크 (WebRTC는 HTTPS 혹은 localhost 필수)
+  const isInsecureContext = window.location.protocol !== 'https:' && 
+                            window.location.hostname !== 'localhost' && 
+                            window.location.hostname !== '127.0.0.1';
+
+  if (isInsecureContext) {
+    const insecureContextCard = document.getElementById('insecure-context-card');
+    statusDot.style.backgroundColor = '#f59e0b'; // 경고 황색
+    statusText.textContent = '보안 연결(HTTPS)이 필요합니다.';
+    actionButtonArea.style.display = 'none';
+    instructionsCard.style.display = 'none';
+    insecureContextCard.style.display = 'block';
+    return;
+  }
+
+  // 카카오톡 인앱 브라우저 체크 및 강제 전환 시도
+  const userAgent = navigator.userAgent.toLowerCase();
+  const isKakao = userAgent.includes('kakaotalk');
+
+  if (isKakao) {
+    // 카카오톡 외부 브라우저 호출 scheme 실행
+    window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(window.location.href);
+  }
+
+  // 화면 공유 지원 여부 체크
+  const isScreenShareSupported = navigator.mediaDevices && (typeof navigator.mediaDevices.getDisplayMedia === 'function');
+
+  if (!isScreenShareSupported) {
+    const unsupportedBrowserCard = document.getElementById('unsupported-browser-card');
+    const btnCopyClientUrl = document.getElementById('btn-copy-client-url');
+
+    // 상태 UI 변경
+    statusDot.style.backgroundColor = '#ef4444'; // 빨간색
+    statusText.textContent = '모바일 화면 공유 미지원';
+    
+    // 버튼 및 이용 방법 카드 숨김
+    actionButtonArea.style.display = 'none';
+    instructionsCard.style.display = 'none';
+    
+    // 미지원 카드 표시
+    unsupportedBrowserCard.style.display = 'block';
+
+    // 주소 복사 버튼 리스너
+    btnCopyClientUrl.addEventListener('click', () => {
+      copyToClipboard(window.location.href).then(() => {
+        btnCopyClientUrl.textContent = '복사 완료!';
+        btnCopyClientUrl.style.background = 'var(--text-success)';
+        setTimeout(() => {
+          btnCopyClientUrl.textContent = '주소 복사하기';
+          btnCopyClientUrl.style.background = ''; // 기존 CSS 리셋
+        }, 2000);
+      }).catch(err => {
+        alert('주소 복사에 실패했습니다. 브라우저 주소창에서 링크를 직접 복사해 주세요.');
+      });
+    });
+
+    // 지원되지 않으므로 소켓 룸 입장 등 이후 로직 차단
+    return;
+  }
+
   // 소켓 룸 입장
   socket.emit('join-room', { roomId, role: 'client' });
   statusDot.classList.add('active');
   statusDot.style.backgroundColor = '#fbbf24'; // 대기중 상태 황색
-  statusText.textContent = '도우미가 연결되기를 기다리고 있습니다...';
+  statusText.textContent = '연결 승인을 기다리고 있습니다.';
+
+  // 도우미 연결 활성화 함수
+  function activateHelperConnected() {
+    statusDot.style.backgroundColor = 'var(--text-success)';
+    statusText.textContent = '도우미가 연결되었습니다. 화면 공유를 활성화할 수 있습니다.';
+    btnShareScreen.removeAttribute('disabled');
+    shareActionTip.textContent = '도우미가 접속했습니다. 아래 버튼을 눌러 승인해 주세요.';
+    appendSystemMessage('도우미가 원격 세션에 들어왔습니다.');
+  }
 
   // 도우미가 룸에 입장하면 버튼을 활성화
   socket.on('user-joined', ({ role: joinedRole }) => {
     if (joinedRole === 'helper') {
-      statusDot.style.backgroundColor = 'var(--text-success)';
-      statusText.textContent = '도우미가 연결되었습니다. 화면 공유를 활성화할 수 있습니다.';
-      btnShareScreen.removeAttribute('disabled');
-      shareActionTip.textContent = '도우미가 접속했습니다. 아래 버튼을 눌러 승인해 주세요.';
-      appendSystemMessage('도우미가 원격 세션에 들어왔습니다.');
+      activateHelperConnected();
+      // 내가 접속해 대기중임을 도우미에게 알림
+      socket.emit('client-presence', { roomId });
     }
+  });
+
+  // 이미 접속해 대기중이던 도우미로부터의 신호 수신
+  socket.on('helper-presence', () => {
+    activateHelperConnected();
   });
 
   // WebRTC 시그널링 수신

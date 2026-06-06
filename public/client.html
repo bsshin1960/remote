@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>원격 지원 승인 | Antigravity Remote</title>
+  <title>원격 지원 승인 | OneClick</title>
   <link rel="stylesheet" href="style.css">
   <!-- Socket.io -->
   <script src="/socket.io/socket.io.js"></script>
@@ -11,7 +11,7 @@
 <body>
   <header>
     <div class="logo">
-      Antigravity <span>Remote Support</span>
+      OneClick <span>원격지원 시스템</span>
     </div>
   </header>
 
@@ -21,7 +21,7 @@
       <!-- 상태 표시 영역 -->
       <div id="status-badge-area" class="status-badge">
         <span id="client-status-dot" class="status-dot"></span>
-        <span id="client-status-text">원격 도우미 연결 대기 중...</span>
+        <span id="client-status-text">연결 승인을 기다리고 있습니다.</span>
       </div>
 
       <!-- 원격 지원 시작 버튼 (큰 파란색 펄스 버튼) -->
@@ -37,6 +37,45 @@
         <p id="share-action-tip" style="font-size: 0.9rem; color: var(--text-muted); text-align: center; max-width: 320px; line-height: 1.4; margin-top: 0.5rem;">
           도우미가 연결되면 버튼이 활성화됩니다.
         </p>
+      </div>
+
+      <!-- 보안 연결(HTTPS) 필요 안내 카드 (기본값 숨김) -->
+      <div id="insecure-context-card" style="display: none; width: 100%; border: 1px solid rgba(245, 158, 11, 0.2); background: rgba(245, 158, 11, 0.05); margin-top: 2rem; padding: 1.5rem; text-align: left; border-radius: 16px; box-sizing: border-box;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+          <span style="font-size: 1.5rem;">🔒</span>
+          <h3 style="margin: 0; color: #fbbf24; font-size: 1.15rem; font-weight: 700;">보안 연결(HTTPS)이 필요합니다</h3>
+        </div>
+        <p style="font-size: 0.9rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 1.2rem;">
+          웹 브라우저의 표준 개인정보 보호 정책에 따라, 화면 공유 기능은 <strong>반드시 HTTPS 보안 연결</strong> 환경에서만 동작합니다. 현재의 일반 HTTP 주소에서는 화면 공유가 원천적으로 차단됩니다.
+        </p>
+        <div style="background: rgba(15, 23, 42, 0.6); padding: 1rem; border-radius: 12px; font-size: 0.85rem; line-height: 1.6; border: 1px solid rgba(255, 255, 255, 0.05);">
+          <div style="margin-bottom: 0.5rem;"><strong>💡 해결 방법:</strong></div>
+          <ul style="margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; list-style-type: disc;">
+            <li><strong>임시 테스트 시:</strong> PC에서 <code>ngrok</code>과 같은 무료 터널링 프로그램을 사용해 임시 <code>https://</code> 주소를 생성하여 테스트합니다.</li>
+            <li><strong>실제 서비스 배포 시:</strong> AWS Elastic Beanstalk 환경에 SSL 보안 인증서(HTTPS)를 활성화해야 합니다.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 미지원 브라우저 안내 카드 (기본값 숨김) -->
+      <div id="unsupported-browser-card" style="display: none; width: 100%; border: 1px solid rgba(239, 68, 68, 0.2); background: rgba(239, 68, 68, 0.05); margin-top: 2rem; padding: 1.5rem; text-align: left; border-radius: 16px; box-sizing: border-box;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+          <span style="font-size: 1.5rem;">⚠️</span>
+          <h3 style="margin: 0; color: #f87171; font-size: 1.15rem; font-weight: 700;">모바일 화면 공유가 지원되지 않습니다</h3>
+        </div>
+        <p style="font-size: 0.95rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 1.2rem;">
+          스마트폰(안드로이드, 아이폰)의 모든 모바일 웹 브라우저는 개인정보 보호 및 운영체제(OS) 보안 정책상 **웹 페이지를 통한 실시간 화면 공유 기능(WebRTC)을 원천적으로 차단**하고 있습니다.
+        </p>
+        <div style="background: rgba(15, 23, 42, 0.6); padding: 1rem; border-radius: 12px; font-size: 0.85rem; line-height: 1.6; margin-bottom: 1.5rem; border: 1px solid rgba(255, 255, 255, 0.05);">
+          <div style="margin-bottom: 0.5rem;"><strong>💡 사용 방법 안내:</strong></div>
+          <ul style="margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; list-style-type: disc;">
+            <li>본 프로그램의 웹 기반 화면 공유는 **PC(윈도우/맥) 브라우저 환경에서만 동작**합니다.</li>
+            <li>원격 지원을 받으실 분은 스마트폰 대신 **노트북 또는 데스크톱 PC**로 이 주소에 접속하여 주시기 바랍니다.</li>
+          </ul>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+          <button id="btn-copy-client-url" class="btn btn-primary" style="flex: 1; padding: 0.75rem; font-size: 0.95rem; border-radius: 12px;">주소 복사하기</button>
+        </div>
       </div>
 
       <!-- 연결 수락 이후 설명 영역 -->
